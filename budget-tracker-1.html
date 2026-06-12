@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a0f1a" />
+  <title>Budget & Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: #0a0f1a; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
+    body { overflow-x: hidden; }
+    #app { max-width: 480px; margin: 0 auto; padding: 20px 16px 90px; min-height: 100vh; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .page-header { margin-bottom: 20px; }
+    .page-label { font-size: 11px; color: #475569; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+    .page-title { font-size: 26px; font-weight: 700; }
+    .page-sub { font-size: 12px; color: #475569; margin-top: 3px; }
+
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+    .card-green { border-color: #16a34a44; }
+
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; text-align: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-label { font-size: 10px; color: #475569; text-transform: uppercase; margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 700; }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; }
+
+    .icon-box { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .icon-box-sm { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+
+    .bar-wrap { height: 4px; background: #1f2937; border-radius: 2px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+
+    input[type=number], input[type=text], input[type=date] {
+      background: #0a0f1a; border: 1px solid #1f2937; border-radius: 8px;
+      color: #f1f5f9; font-size: 14px; padding: 10px 12px; outline: none; width: 100%;
+      -webkit-appearance: none;
+    }
+    input[type=number] { font-size: 24px; font-weight: 700; }
+    input:focus { border-color: #6366f1; }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .field-label { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; display: block; }
+    .field { margin-bottom: 16px; }
+
+    .cat-btn { background: #0a0f1a; border: 1px solid #1f2937; border-radius: 8px; padding: 10px 8px; cursor: pointer; color: #f1f5f9; font-size: 13px; display: flex; align-items: center; gap: 6px; width: 100%; }
+    .cat-btn.selected { font-weight: 600; }
+
+    .log-btn { width: 100%; background: #6366f1; color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+
+    .limit-edit-btn { border-radius: 8px; color: #f1f5f9; font-size: 13px; font-weight: 700; padding: 5px 12px; cursor: pointer; border-width: 1px; border-style: solid; }
+    .limit-input { width: 68px; border-radius: 6px; color: #f1f5f9; font-size: 14px; font-weight: 600; padding: 4px 8px; outline: none; border-width: 1px; border-style: solid; background: #0a0f1a; }
+
+    .del-btn { background: none; border: none; cursor: pointer; color: #374151; font-size: 16px; padding: 4px; flex-shrink: 0; }
+
+    /* Bottom nav */
+    #nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1f2937; display: flex; justify-content: space-around; padding: 10px 0 env(safe-area-inset-bottom, 14px); z-index: 100; }
+    .nav-btn { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 400; color: #475569; padding: 2px 8px; transition: color 0.15s; }
+    .nav-btn.active { color: #6366f1; font-weight: 700; }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    /* Toast */
+    #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #fff; z-index: 200; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; }
+
+    /* Donut */
+    #donut-svg { display: block; }
+
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+    .savings-callout { display: flex; align-items: center; gap: 12px; }
+    .savings-icon { font-size: 28px; }
+
+    .empty-state { text-align: center; color: #475569; padding: 40px 16px; }
+
+    .history-note { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-meta { font-size: 11px; color: #475569; }
+
+    .total-row { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- BUDGET TAB -->
+  <div id="tab-budget" class="tab-content active">
+    <div class="page-header">
+      <div class="page-label" id="budget-month"></div>
+      <h1 class="page-title">Monthly Budget</h1>
+      <div class="page-sub">2 × $2,100 bi-weekly</div>
+    </div>
+    <div class="card grid3">
+      <div><div class="stat-label">Income</div><div class="stat-val">$4,200</div></div>
+      <div><div class="stat-label">Fixed</div><div class="stat-val">$2,260</div></div>
+      <div><div class="stat-label">Discretionary</div><div class="stat-val" style="color:#22c55e">$1,940</div></div>
+    </div>
+    <div class="card row" style="gap:16px">
+      <svg id="donut-svg" width="160" height="160" viewBox="0 0 160 160"></svg>
+      <div id="donut-legend" style="flex:1;display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+    <div id="fixed-list"></div>
+    <div class="card card-green">
+      <div class="savings-callout">
+        <div class="savings-icon">💰</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#4ade80">Savings rate: 14.3%</div>
+          <div style="font-size:11px;color:#475569">$600/mo · target is 20%+ ($840/mo)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRACKER TAB -->
+  <div id="tab-tracker" class="tab-content">
+    <div class="page-header">
+      <div class="page-label" id="tracker-month"></div>
+      <h1 class="page-title">Spending Tracker</h1>
+    </div>
+    <div class="card grid3" id="tracker-summary"></div>
+    <div id="tracker-cats"></div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="tab-log" class="tab-content">
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:20px">Log Expense</h2>
+    <div class="card">
+      <div class="field">
+        <label class="field-label">Amount</label>
+        <div class="row" style="gap:8px">
+          <span style="color:#475569;font-size:20px">$</span>
+          <input type="number" id="log-amount" placeholder="0.00" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">Category</label>
+        <div class="grid2" id="log-cats" style="margin-top:8px"></div>
+      </div>
+      <div class="field">
+        <label class="field-label">Note (optional)</label>
+        <input type="text" id="log-note" placeholder="e.g. Chipotle, Amazon…" />
+      </div>
+      <div class="field" style="margin-bottom:20px">
+        <label class="field-label">Date</label>
+        <input type="date" id="log-date" />
+      </div>
+      <button class="log-btn" onclick="addExpense()">Log Expense</button>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="tab-content">
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:20px">History</h2>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- LIMITS TAB -->
+  <div id="tab-limits" class="tab-content">
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:4px">Spending Limits</h2>
+    <div style="font-size:12px;color:#475569;margin-bottom:20px">Discretionary budget: $1,940/mo — tap to edit</div>
+    <div id="limits-list"></div>
+    <div class="card total-row" id="limits-total"></div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div id="nav">
+  <button class="nav-btn active" onclick="switchTab('budget',this)"><span class="nav-icon">💳</span>Budget</button>
+  <button class="nav-btn" onclick="switchTab('tracker',this)"><span class="nav-icon">📊</span>Tracker</button>
+  <button class="nav-btn" onclick="switchTab('log',this)"><span class="nav-icon">➕</span>Log</button>
+  <button class="nav-btn" onclick="switchTab('history',this)"><span class="nav-icon">🕓</span>History</button>
+  <button class="nav-btn" onclick="switchTab('limits',this)"><span class="nav-icon">⚙️</span>Limits</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────
+const MONTHLY_INCOME = 4200;
+const FIXED_EXPENSES = [
+  { name:"Rent",          amount:740,  color:"#6366f1", icon:"🏠" },
+  { name:"Savings",       amount:600,  color:"#22c55e", icon:"💰" },
+  { name:"Loan Payment",  amount:440,  color:"#f59e0b", icon:"📋" },
+  { name:"Groceries",     amount:200,  color:"#06b6d4", icon:"🛒" },
+  { name:"Phone Bill",    amount:150,  color:"#8b5cf6", icon:"📱" },
+  { name:"Car Insurance", amount:90,   color:"#10b981", icon:"🚗" },
+  { name:"Subscriptions", amount:40,   color:"#ec4899", icon:"📺" },
+];
+const FIXED_TOTAL = FIXED_EXPENSES.reduce((s,e) => s+e.amount, 0);
+const DISCRETIONARY = MONTHLY_INCOME - FIXED_TOTAL;
+
+const DEFAULT_CATS = [
+  { id:"food",   name:"Eating Out",        icon:"🍔", limit:200, color:"#f59e0b" },
+  { id:"coffee", name:"Coffee",            icon:"☕", limit:60,  color:"#a78bfa" },
+  { id:"shop",   name:"Shopping",          icon:"🛍️", limit:150, color:"#ec4899" },
+  { id:"entmt",  name:"Entertainment",    icon:"🎬", limit:100, color:"#06b6d4" },
+  { id:"trans",  name:"Transport",         icon:"🚗", limit:80,  color:"#10b981" },
+  { id:"health", name:"Health & Personal", icon:"💊", limit:80,  color:"#6366f1" },
+  { id:"other",  name:"Other",             icon:"📦", limit:100, color:"#64748b" },
+];
+
+// ── State ─────────────────────────────────────────────────────
+let cats = JSON.parse(localStorage.getItem("bgt-cats") || "null") || DEFAULT_CATS;
+let expenses = JSON.parse(localStorage.getItem("bgt-exp-" + monthKey()) || "[]");
+let selectedCatId = "food";
+
+function monthKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+}
+function today() { return new Date().toISOString().split("T")[0]; }
+function fmt(n) { return "$" + Math.abs(n).toLocaleString("en-US", {maximumFractionDigits:0}); }
+function saveCats() { localStorage.setItem("bgt-cats", JSON.stringify(cats)); }
+function saveExp() { localStorage.setItem("bgt-exp-" + monthKey(), JSON.stringify(expenses)); }
+
+function catSpent(id) { return expenses.filter(e => e.catId===id).reduce((s,e)=>s+e.amount,0); }
+function totalSpent() { return expenses.reduce((s,e)=>s+e.amount,0); }
+function totalLimit() { return cats.reduce((s,c)=>s+c.limit,0); }
+
+// ── Toast ─────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, color="#22c55e") {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.background = color; t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display="none", 2000);
+}
+
+// ── Tab switching ─────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  btn.classList.add("active");
+  if (id==="tracker") renderTracker();
+  if (id==="history") renderHistory();
+  if (id==="limits")  renderLimits();
+  if (id==="log")     renderLogCats();
+}
+
+// ── Donut chart ───────────────────────────────────────────────
+function buildDonut() {
+  const svg = document.getElementById("donut-svg");
+  const legend = document.getElementById("donut-legend");
+  const cx=80, cy=80, r=64, ir=42;
+  let cum=0, paths="";
+  FIXED_EXPENSES.forEach(e => {
+    const pct = e.amount / MONTHLY_INCOME;
+    const p = pct >= 1 ? 0.9999 : pct;
+    const a = t => ({ x: cx+r*Math.cos(t*2*Math.PI-Math.PI/2), y: cy+r*Math.sin(t*2*Math.PI-Math.PI/2) });
+    const b = t => ({ x: cx+ir*Math.cos(t*2*Math.PI-Math.PI/2), y: cy+ir*Math.sin(t*2*Math.PI-Math.PI/2) });
+    const s1=a(cum),e1=a(cum+p),s2=b(cum+p),e2=b(cum);
+    const la = p>0.5?1:0;
+    paths += `<path d="M${s1.x} ${s1.y} A${r} ${r} 0 ${la} 1 ${e1.x} ${e1.y} L${s2.x} ${s2.y} A${ir} ${ir} 0 ${la} 0 ${e2.x} ${e2.y}Z" fill="${e.color}" stroke="#0a0f1a" stroke-width="2"/>`;
+    cum += pct;
+  });
+  paths += `<text x="${cx}" y="${cy-8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="system-ui">Fixed</text>`;
+  paths += `<text x="${cx}" y="${cy+10}" text-anchor="middle" fill="#f8fafc" font-size="17" font-weight="700" font-family="system-ui">${fmt(FIXED_TOTAL)}</text>`;
+  svg.innerHTML = paths;
+
+  legend.innerHTML = FIXED_EXPENSES.map(e =>
+    `<div class="legend-row">
+      <div class="legend-dot" style="background:${e.color}"></div>
+      <span style="font-size:11px;color:#94a3b8;flex:1">${e.name}</span>
+      <span style="font-size:11px;font-weight:600">${fmt(e.amount)}</span>
+    </div>`
+  ).join("");
+}
+
+function buildFixedList() {
+  document.getElementById("fixed-list").innerHTML = FIXED_EXPENSES.map(e =>
+    `<div class="card row">
+      <div class="icon-box" style="background:${e.color}22">${e.icon}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${e.name}</div>
+        <div style="font-size:11px;color:#475569">fixed monthly</div>
+      </div>
+      <div style="font-size:16px;font-weight:700">${fmt(e.amount)}</div>
+    </div>`
+  ).join("");
+}
+
+// ── Tracker ───────────────────────────────────────────────────
+function renderTracker() {
+  const spent = totalSpent();
+  const left = DISCRETIONARY - spent;
+  const over = spent > totalLimit();
+  document.getElementById("tracker-summary").innerHTML =
+    `<div><div class="stat-label">Spent</div><div class="stat-val" style="color:${over?"#ef4444":"#f1f5f9"}">${fmt(spent)}</div></div>
+     <div><div class="stat-label">Budget</div><div class="stat-val">${fmt(DISCRETIONARY)}</div></div>
+     <div><div class="stat-label">Left</div><div class="stat-val" style="color:${left>=0?"#22c55e":"#ef4444"}">${fmt(left)}</div></div>`;
+
+  document.getElementById("tracker-cats").innerHTML = cats.map(cat => {
+    const s = catSpent(cat.id);
+    const l = cat.limit - s;
+    const ov = s > cat.limit;
+    const pct = cat.limit > 0 ? Math.min((s/cat.limit)*100, 100) : 0;
+    return `<div class="card">
+      <div class="row-between">
+        <div class="row" style="gap:8px">
+          <span style="font-size:20px">${cat.icon}</span>
+          <div>
+            <div style="font-size:14px;font-weight:600">${cat.name}</div>
+            <div style="font-size:11px;color:#475569">limit ${fmt(cat.limit)}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:16px;font-weight:700;color:${ov?"#ef4444":"#f1f5f9"}">${fmt(s)}</div>
+          <div style="font-size:11px;color:${ov?"#ef4444":"#22c55e"}">${ov?fmt(Math.abs(l))+" over":fmt(l)+" left"}</div>
+        </div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${ov?"#ef4444":cat.color}"></div></div>
+    </div>`;
+  }).join("");
+}
+
+// ── Log ───────────────────────────────────────────────────────
+function renderLogCats() {
+  document.getElementById("log-cats").innerHTML = cats.map(cat =>
+    `<button class="cat-btn${cat.id===selectedCatId?" selected":""}"
+      style="${cat.id===selectedCatId?`background:${cat.color}30;border-color:${cat.color}`:""};"
+      onclick="selectCat('${cat.id}')">
+      <span>${cat.icon}</span>${cat.name}
+    </button>`
+  ).join("");
+}
+
+function selectCat(id) {
+  selectedCatId = id;
+  renderLogCats();
+}
+
+function addExpense() {
+  const amtEl = document.getElementById("log-amount");
+  const amount = parseFloat(amtEl.value);
+  if (!amount || amount <= 0) { showToast("Enter a valid amount", "#ef4444"); return; }
+  const noteEl = document.getElementById("log-note");
+  const dateEl = document.getElementById("log-date");
+  const cat = cats.find(c => c.id === selectedCatId);
+  const newSpent = catSpent(selectedCatId) + amount;
+  expenses.unshift({ id: Date.now(), amount, note: noteEl.value.trim() || cat?.name, catId: selectedCatId, date: dateEl.value || today() });
+  saveExp();
+  amtEl.value = ""; noteEl.value = "";
+  if (cat && newSpent > cat.limit) showToast(`Over ${cat.name} limit!`, "#ef4444");
+  else showToast("Logged ✓");
+  // Switch to tracker
+  const trackerBtn = document.querySelectorAll(".nav-btn")[1];
+  switchTab("tracker", trackerBtn);
+  trackerBtn.classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach((b,i) => { if(i!==1) b.classList.remove("active"); });
+}
+
+// ── History ───────────────────────────────────────────────────
+function renderHistory() {
+  const list = document.getElementById("history-list");
+  if (expenses.length === 0) {
+    list.innerHTML = `<div class="card empty-state">No expenses yet.<br>Tap Log to add one.</div>`;
+    return;
+  }
+  list.innerHTML = expenses.map(exp => {
+    const cat = cats.find(c => c.id === exp.catId);
+    return `<div class="card row">
+      <div class="icon-box" style="background:${(cat?.color||"#6366f1")}22">${cat?.icon||"📦"}</div>
+      <div style="flex:1;min-width:0">
+        <div class="history-note">${exp.note}</div>
+        <div class="history-meta">${cat?.name||"Other"} · ${exp.date}</div>
+      </div>
+      <div class="row" style="gap:10px;flex-shrink:0">
+        <div style="font-size:16px;font-weight:700">${fmt(exp.amount)}</div>
+        <button class="del-btn" onclick="deleteExp(${exp.id})">✕</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function deleteExp(id) {
+  expenses = expenses.filter(e => e.id !== id);
+  saveExp();
+  renderHistory();
+  showToast("Removed");
+}
+
+// ── Limits ────────────────────────────────────────────────────
+function renderLimits() {
+  document.getElementById("limits-list").innerHTML = cats.map(cat =>
+    `<div class="card row" id="lrow-${cat.id}">
+      <div class="icon-box-sm" style="background:${cat.color}22">${cat.icon}</div>
+      <div style="flex:1;font-size:14px;font-weight:500">${cat.name}</div>
+      <button class="limit-edit-btn" style="background:${cat.color}18;border-color:${cat.color}44"
+        onclick="editLimit('${cat.id}')">${fmt(cat.limit)}</button>
+    </div>`
+  ).join("");
+  renderLimitsTotal();
+}
+
+function renderLimitsTotal() {
+  const tl = totalLimit();
+  document.getElementById("limits-total").innerHTML =
+    `<span style="font-size:14px;color:#94a3b8">Total limits set</span>
+     <span style="font-size:16px;font-weight:700;color:${tl>DISCRETIONARY?"#ef4444":"#22c55e"}">${fmt(tl)} / ${fmt(DISCRETIONARY)}</span>`;
+}
+
+function editLimit(id) {
+  const cat = cats.find(c => c.id===id);
+  const row = document.getElementById("lrow-"+id);
+  const existing = row.querySelector(".limit-edit-btn");
+  const inp = document.createElement("div");
+  inp.style.display = "flex"; inp.style.alignItems = "center"; inp.style.gap = "4px";
+  inp.innerHTML = `<span style="color:#64748b">$</span><input class="limit-input" type="number" value="${cat.limit}" style="border-color:${cat.color}" inputmode="decimal"/>`;
+  existing.replaceWith(inp);
+  const input = inp.querySelector("input");
+  input.focus(); input.select();
+  function commit() {
+    const n = parseFloat(input.value);
+    if (!isNaN(n) && n >= 0) { cat.limit = Math.round(n); saveCats(); }
+    renderLimits();
+  }
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", e => { if(e.key==="Enter") { input.blur(); } });
+}
+
+// ── Init ──────────────────────────────────────────────────────
+(function init() {
+  // Set month labels
+  const mo = new Date().toLocaleString("default", { month:"long", year:"numeric" });
+  document.getElementById("budget-month").textContent = mo;
+  document.getElementById("tracker-month").textContent = mo;
+
+  // Set today's date in log form
+  document.getElementById("log-date").value = today();
+
+  buildDonut();
+  buildFixedList();
+  renderLogCats();
+})();
+</script>
+</body>
+</html>
